@@ -1,123 +1,72 @@
-# PRODUCE AI 3.0 — Identify • Learn • Grow
+# PRODUCE AI backend (Cloudflare Worker)
 
-A browser-based fruit identification and food-information platform built around **your own Google Teachable Machine model** (14 classes: *Edible / Inedible* × apple, banana, orange, grapes, strawberry, guava, pomegranate).
+Provides: `GET /api/health`, `/api/fruit[/:name]`, `/api/nutrition[/:name]`, `/api/recalls`, `/api/updates`, `POST /api/assistant`, `/api/food-assessment`.
+Exact request/response shapes: [`../docs/API.md`](../docs/API.md).
 
-- **Frontend**: static HTML / CSS / vanilla JavaScript — deploys to **GitHub Pages**. TensorFlow.js + the Teachable Machine image library load on demand.
-- **Backend**: a **Cloudflare Worker** (`backend/`) that keeps API keys secret and provides the AI assistant (Gemini), live nutrition (USDA FoodData Central), recalls (CFIA feed + openFDA) and research (PubMed).
-- **Important**: “Edible” / “Inedible” is the model's **visual classification**. It is never presented as a food-safety decision, and nothing in the app says food is safe.
+## Why a backend?
 
-> Model URL: `https://teachablemachine.withgoogle.com/models/9e_j2f3fa/` (configured in `js/config.js`, overridable in Settings).
+GitHub Pages is static, so it cannot keep a shared secret. The Worker holds the USDA key and (if you enable optional AI photo descriptions) a Gemini key, validates input, applies CORS and rate limits, and fetches upstream data. The main AI chat instead uses each visitor’s own Gemini key directly from their browser; that key is stored in their local browser profile, not in this Worker or repository.
 
----
+## Deploy
 
-## What works immediately, and what needs setup
-
-| Feature | Works with no setup? | Needs |
-|---|---|---|
-| Scanner (camera, live preview, upload, drag-and-drop, results, three-state assessment) | **Yes** | Internet on first use (loads TensorFlow.js from jsDelivr and your model from Teachable Machine); HTTPS or `localhost` for the camera |
-| Scan history, statistics, charts, export/delete | **Yes** | — (stored in your browser) |
-| Fruit encyclopedia (7 fruits), seasonal calendar, food-handling guidance | **Yes**, also offline after first visit | — |
-| Nutrition comparison | **Yes** with *static* approximate values (clearly labelled) | Backend for **live** USDA values |
-| AI assistant | No | Deployed backend + `GEMINI_API_KEY` |
-| Live recalls (CFIA + FDA), research (PubMed) | No | Deployed backend (no keys required) |
-| Live USDA nutrition | No | Deployed backend; a free `USDA_API_KEY` is strongly recommended (the shared `DEMO_KEY` is heavily rate-limited) |
-| AI description of a photo (optional, per-use consent) | No | Deployed backend + `GEMINI_API_KEY` |
-
-Without the backend the app says so plainly (“Backend not connected”) and never shows invented data.
-
----
-
-## Deploy the frontend to GitHub Pages
-
-1. Create a GitHub repository and push this folder's contents (`index.html` at the repository root).
-2. **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `main`, folder `/ (root)`**.
-3. After a minute your site is live at `https://<user>.github.io/<repo>/`. All paths in the app are relative, so project sub-paths work (tested under `/produce-ai/`).
-4. Deploy the backend (below), then either set `API_BASE_URL` in `js/config.js` and commit, **or** have users paste the Worker URL under **Settings → AI backend**.
-
-The camera requires a secure context: GitHub Pages (HTTPS) and `http://localhost` are fine.
-
-## Deploy the backend (Cloudflare Workers)
-
-Full steps, secrets and troubleshooting are in [`backend/README.md`](backend/README.md). In short:
+Prerequisites: Node 18+, a free [Cloudflare account](https://dash.cloudflare.com/sign-up), a [Gemini API key](https://aistudio.google.com/), optionally a [USDA key](https://api.data.gov/signup/).
 
 ```bash
 cd backend
 npm install
 npx wrangler login
-# 1) edit wrangler.toml → ALLOWED_ORIGINS = "https://<user>.github.io"
-npx wrangler secret put GEMINI_API_KEY      # https://aistudio.google.com/
-npx wrangler secret put USDA_API_KEY        # free: https://api.data.gov/signup/
-npx wrangler deploy
-npm run smoke -- https://produce-ai-api.<account>.workers.dev --assistant --origin https://<user>.github.io
 ```
 
-### Environment variables / secrets
+1. **CORS** — in `wrangler.toml` set `ALLOWED_ORIGINS` to your site's *origin* (scheme + host, no path), e.g. `https://your-username.github.io`. Browsers from other origins get `403 ORIGIN_NOT_ALLOWED`.
+2. **Secrets** (stored by Cloudflare, never in files):
+   ```bash
+   npx wrangler secret put GEMINI_API_KEY
+   npx wrangler secret put USDA_API_KEY      # recommended
+   npx wrangler secret put NCBI_API_KEY      # optional
+   ```
+3. **Deploy**: `npx wrangler deploy` → prints `https://produce-ai-api.<account>.workers.dev`.
+4. **Verify against the real services**: `npm run smoke -- <worker-url> --assistant --origin https://your-username.github.io`
+5. **Connect the frontend**: set `API_BASE_URL` in `js/config.js`, or paste the URL in the app under *Settings → Live-data backend* (the page then shows service status).
 
-| Name | Type | Required | Purpose |
-|---|---|---|---|
-| `GEMINI_API_KEY` | **secret** | for the assistant and AI photo description | Gemini API key. Never put it in the frontend or in git. |
-| `USDA_API_KEY` | **secret** | recommended | FoodData Central key (falls back to the very limited `DEMO_KEY`). |
-| `NCBI_API_KEY` | secret | optional | Higher PubMed rate limit. |
-| `ALLOWED_ORIGINS` | var | **yes (production)** | Comma-separated browser origins allowed by CORS. |
-| `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, `GEMINI_THINKING_LEVEL` | var | no | Model codes change often — check <https://ai.google.dev/gemini-api/docs/models>. Defaults: `gemini-3.8-flash`, then `gemini-flash-latest`. |
-| `RATE_LIMIT_PER_MIN`, `AI_RATE_LIMIT_PER_MIN` | var | no | In-memory fallback limits per IP. A Cloudflare Rate Limiting binding is configured in `wrangler.toml`. |
-| `NCBI_EMAIL`, `MAX_IMAGE_BYTES`, `MAX_MESSAGE_CHARS`, `GEMINI_MAX_OUTPUT_TOKENS` | var | no | See `backend/README.md`. |
+The project directory must keep `../data/` and `../js/` next to `backend/` — the Worker imports the shared fruit data and assessment rules from there (Wrangler bundles them).
 
-Local development uses `backend/.dev.vars` (copy `.dev.vars.example`; it is git-ignored).
-
----
-
-## Run locally
+## Local development
 
 ```bash
-python3 -m http.server 8080        # any static server works
-# open http://localhost:8080
+cp .dev.vars.example .dev.vars     # fill in keys; .dev.vars is git-ignored
+npx wrangler dev                   # http://localhost:8787
 ```
+Serve the frontend on port 8080 (`python3 -m http.server 8080` in the project root; `http://localhost:8080` is in the default `ALLOWED_ORIGINS`) and set the backend URL to `http://localhost:8787`.
 
-## Tests
+## Configuration reference
 
-```bash
-node --test "tests/unit/*.test.js"     # 56 unit tests: label parsing, thresholds, assessment rules, content integrity, Worker (stubbed upstreams)
-cd tests && npm install && npx playwright install chromium && cd ..    # one-time: Playwright + sharp (fixture images)
-node tests/e2e/run.mjs                 # end-to-end suite in headless Chromium (~3 min)
-```
+Secrets: `GEMINI_API_KEY`, `USDA_API_KEY`, `NCBI_API_KEY`.
+Vars (in `wrangler.toml`): `ALLOWED_ORIGINS`, `GEMINI_MODEL` (default `gemini-3.8-flash`), `GEMINI_FALLBACK_MODEL` (`gemini-flash-latest`), `GEMINI_THINKING_LEVEL` (`low`; set `""` to omit), `GEMINI_MAX_OUTPUT_TOKENS` (2048), `MAX_MESSAGE_CHARS` (2000), `MAX_IMAGE_BYTES` (1,000,000), `RATE_LIMIT_PER_MIN` (60), `AI_RATE_LIMIT_PER_MIN` (10), `NCBI_EMAIL`.
 
-See [`docs/TESTING.md`](docs/TESTING.md) for exactly what was verified, what was stubbed, and what **was not** tested.
+**Gemini model names change often.** If the assistant reports `AI_UNAVAILABLE`, check <https://ai.google.dev/gemini-api/docs/models>, update `GEMINI_MODEL`, and redeploy. The Worker retries once with a plain request body if the API rejects optional fields, and falls back to `GEMINI_FALLBACK_MODEL` on a 404.
 
----
+## Security measures
 
-## Project layout
+- Backend keys stay in Worker secrets; keys are sent in request headers (not URLs) and never appear in responses or logs. Direct-chat keys are supplied and stored locally by each visitor; they are not sent to this Worker.
+- CORS allow-list; JSON-only POST bodies with size limits (64 KB; 2 MB for assessment with a photo); strict field validation and length caps; control characters stripped.
+- Scanner context is sanitised to a fixed schema and presented to the model as **data**; the system prompt tells the model to ignore instructions inside messages and context; the assistant has no tools and cannot run code.
+- Photos are accepted only with `imageConsent: true`, only JPEG/PNG/WebP data URLs under the size cap, are sent only to Gemini for a description, and are never stored or returned.
+- Only `https://*.canada.ca` links from the CFIA feed are passed through to the browser.
+- Rate limiting: the Cloudflare Rate Limiting binding in `wrangler.toml` (needs Wrangler ≥ 4.36; counters are per Cloudflare location), with an in-memory per-isolate fallback. For stronger protection add a **WAF rate-limiting rule** in the Cloudflare dashboard and set a spending/quota cap in Google AI Studio.
+- Short-term caching is in-memory per Worker instance and always reports its true age; failures are never papered over with stale data.
 
-```
-index.html  manifest.webmanifest  service-worker.js
-assets/   logo/ (logo-mark.svg)  icons/ (PNG icons generated from the logo)  fruits/ (7 original illustrations)
-css/      main · components · scanner · assistant · responsive
-js/       config · utils · predictions · assessment · charts · model · history (+ Scan History page) · live-data (+ Live Updates page)
-          nutrition · results · scanner · assistant · encyclopedia · food-safety · dashboard · settings (+ About/Privacy) · app
-data/     fruits.js (encyclopedia)  nutrition-fallback.js (static fallback values)
-backend/  worker.js  lib/{util,usda,recalls,pubmed,gemini}.js  wrangler.toml  package.json  scripts/smoke.mjs  README.md
-docs/     API.md  TESTING.md
-tests/    unit/  e2e/  fixtures/
-```
+## Data sources (and honest caveats)
 
-`js/predictions.js`, `js/assessment.js` and `data/fruits.js` are shared by the browser, the tests and the Worker, so the app and the backend always apply the same rules.
+| Data | Source | Notes |
+|---|---|---|
+| Nutrition | USDA FoodData Central `GET /fdc/v1/foods/search`, key via `X-Api-Key` header | Generic “SR Legacy” raw-fruit entries, exact-description match only. SR Legacy is USDA's final standard-reference release. `DEMO_KEY` allows only ~30 requests/hour/IP. |
+| Canada recalls | Government of Canada Recalls & Safety Alerts, CFIA RSS feed (`recalls-rappels.canada.ca/en/feed/cfia-alerts-recalls`) | Recent notices only. The parser accepts RSS or Atom and fails with a clear error if the feed format changes. A full-archive JSON dataset exists (~34,000 notices in one file) but is too heavy for a free-plan Worker, so it is not used; the UI links to the official search instead. |
+| US recalls | openFDA food enforcement API `https://api.fda.gov/food/enforcement.json` | Classified recalls with FDA's lag. 404 = “no matches”. |
+| Research | NCBI PubMed E-utilities (`esearch` + `efetch`) | Last 365 days; abstract excerpts only. |
+| Assistant | Gemini `v1beta/models/{model}:generateContent` | Output is AI-generated and can be wrong. |
 
-## How a scan is interpreted
+CFIA and openFDA feed formats were checked against public documentation; **the build environment had no network access, so none of these live endpoints were called during development.** Run `npm run smoke` after deploying to confirm them.
 
-1. Class labels are **read from the model** (order never assumed) and checked against the 14 expected labels (Settings shows the result).
-2. Each label is split into *fruit* and *edible/inedible*. The fruit is identified from the **sum** of its two classes (needs ≥ 60%); edible vs inedible is reported only if one side holds ≥ 70% of that fruit's score — otherwise the result is **uncertain** instead of forced. Below 35% the image is **unknown**. Thresholds live in `js/config.js`.
-3. A three-state assessment (**visually fresh / visible spoilage signs / unable to determine**) combines the model result with optional quick-check answers. A user-reported sign (mould, slime, off smell, pests) overrides an “edible” model result. Handling concerns (cut fruit left out > 2 h, contamination) are reported separately because appearance can't show them.
+## Costs and limits
 
-## Known limitations (please read)
-
-- **The model has no “not a fruit” class**, so other objects can be misread as one of the seven fruits, sometimes confidently. Adding a “Background / Other” class and retraining is the single best accuracy improvement.
-- A visual classifier cannot see bacteria, toxins, chemical residues or internal decay. The app says this on every result.
-- Recall lists show only what each feed returns. The CFIA RSS feed covers recent notices only; openFDA results lag the start of a recall. FSIS is not used because it covers meat, poultry and eggs rather than fresh fruit. “No results” never proves “no recall”.
-- Static nutrition fallback values are approximate and were not re-verified against FoodData Central in the build environment; live values from the backend are authoritative.
-- Fruit images are **original vector illustrations** (no photography was available when building). To use photos, add files under `assets/fruits/` and change each fruit's `image` path in `data/fruits.js`.
-- The supplied zip contained a logo *icon* only (SVG + two PNGs that did not match the SVG). The SVG is used as the logo mark and the PNG icons were regenerated from it. Drop a different logo into `assets/logo/` if you have one.
-- Seasonal and growing information is broad, static educational content, not local advice or live grocery inventory.
-
-## Compatibility with earlier versions
-
-Saved scans (IndexedDB `produceai` / `scans`), settings (`pa`), favourites (`pa_favs`) and the model URL override (`murl`) from earlier versions keep working. Old links (`#browse`, `#item/apple`, `#analytics`, `#compare`) redirect. Older scans of classes that are no longer supported (e.g. watermelon) are shown as “older scan”.
+Cloudflare's free Workers plan (100,000 requests/day) is ample for personal use; request handling is I/O-bound. Gemini and USDA have their own free-tier quotas.
