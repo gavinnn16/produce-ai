@@ -55,7 +55,7 @@
         : `<span class="freshness"><span class="badge info">Cached</span><span class="muted xs">Server copy retrieved ${t}</span></span>`;
     },
     unverified(msg, retryId) { return `<div class="banner warn" role="alert">${u.icon("alert")}<div><b>Could not be verified</b>${esc(msg || "This information could not be retrieved from its source.")} Nothing is shown here from memory or an old copy, so please check the official sources directly.${retryId ? ` <button class="btn ghost sm" id="${retryId}" type="button">Try again</button>` : ""}</div></div>`; },
-    notConnected() { return `<div class="banner info">${u.icon("info")}<div><b>Backend not connected</b>Live recalls, research and nutrition need the PRODUCE AI backend (a Cloudflare Worker). Static information in the Encyclopedia still works. Add your Worker URL under <a href="#settings">Settings</a> — setup steps are in <code>backend/README.md</code>.</div></div>`; },
+    notConnected() { return `<div class="banner info">${u.icon("info")}<div><b>Backend not connected</b>Live recalls, research and nutrition need the optional PRODUCE AI backend. Static information in the Encyclopedia still works. Add your backend URL under <a href="#settings">Settings</a> — setup steps are in <code>backend/README.md</code>.</div></div>`; },
     skeleton(n) { return Array.from({ length: n || 3 }, () => `<div class="panel"><div class="skel" style="width:30%"></div><div class="skel mt-s" style="width:80%;height:18px"></div><div class="skel mt-s" style="width:95%"></div></div>`).join(""); }
   };
 

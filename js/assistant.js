@@ -1,24 +1,23 @@
-/*  PRODUCE AI 3.0 — AI assistant (chat). Talks only to the PRODUCE AI backend; no API keys exist in the browser.
- *  Receives scan context automatically, but is told the edible/inedible label is a visual classification, not a safety check. */
+/* PRODUCE AI — Gemini chat using each visitor's own locally stored API key. */
 (function () {
   "use strict";
   const PA = (window.PA = window.PA || {}), u = PA.u, esc = u.esc, cfg = PA.config;
   PA.pages = PA.pages || {};
   const GENERAL = ["How can I tell normal ripening from spoilage?", "How should I wash fruit before eating it?", "How do I store cut fruit safely?", "Which of these seven fruits grows best in a cold climate?"];
   const ERR = {
-    AI_NOT_CONFIGURED: "The assistant isn’t set up on the server yet (the Gemini API key hasn’t been added). See backend/README.md.",
-    RATE_LIMITED: "You’re sending messages quickly. Please wait a few seconds and try again.",
-    AI_QUOTA: "The AI service is busy or its usage quota has been reached. Please try again shortly.",
-    AI_BLOCKED: "The AI service declined to answer that. Try rephrasing your question.",
-    AI_AUTH: "The server’s AI credentials were rejected. The site owner needs to check the Gemini API key.",
-    TIMEOUT: "The assistant took too long to answer. Please try again.", NETWORK: "Couldn’t reach the PRODUCE AI backend. Check your connection and try again.",
-    ORIGIN_NOT_ALLOWED: "The backend doesn’t allow requests from this website yet (ALLOWED_ORIGINS).", PAYLOAD_TOO_LARGE: "That message is too long."
+    NO_GEMINI_KEY: "Add your own Gemini API key in Settings → AI Assistant.",
+    RATE_LIMITED: "Gemini's rate limit or quota was reached. Wait a bit and try again.",
+    GEMINI_ERROR: "Gemini rejected the request. Check your API key and Google AI Studio access.",
+    EMPTY_REPLY: "Gemini returned an empty answer. Try asking another way.",
+    NETWORK: "Couldn't connect to Google Gemini. Check your internet connection.",
+    ABORTED: "The request was cancelled or timed out."
   };
-  let ctl = null, offApiFn = null;
+  let ctl = null;
+
 
   PA.pages.assistant = {
     title: "AI Assistant",
-    destroy() { if (ctl) ctl.abort(); ctl = null; if (offApiFn) offApiFn(); offApiFn = null; },
+    destroy() { if (ctl) ctl.abort(); ctl = null; },
     render(el) {
       const F = window.PRODUCE_FRUITS, max = cfg.ASSISTANT.maxMessageChars, saveChat = () => PA.settings.get("saveChat");
       let msgs = saveChat() ? (u.store.get("pa_chat", []) || []).filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string") : [];
@@ -27,7 +26,7 @@
       const scan = () => (PA.state.scan && Date.now() - PA.state.scan.at < 4 * 3600 * 1000 ? PA.state.scan : null);
       if (fromScan && scan()) includeCtx = true;
 
-      el.innerHTML = `<div class="page-head"><h1>AI Assistant</h1><p>Ask about identifying, growing, storing and handling the seven supported fruits. Answers come from Google’s Gemini model through the PRODUCE AI backend, grounded in the app’s fruit notes. It can make mistakes and <b>never confirms that food is safe</b>.</p></div><div id="as-banner"></div>
+      el.innerHTML = `<div class="page-head"><h1>AI Assistant</h1><p>Ask about identifying, growing, storing and handling the seven supported fruits. Answers come directly from Google Gemini using your own API key, which is saved in this browser. It can make mistakes and <b>never confirms that food is safe</b>.</p></div><div id="as-banner"></div>
       <div class="assist"><aside class="assist-side">
         <div class="panel"><h2>Topic</h2><p class="small muted mb-s">Pick a fruit to focus the answers.</p><div class="chips" id="as-fruits" role="group" aria-label="Fruit topic"></div></div>
         <div class="ctx-card" id="as-ctx"></div>
@@ -38,16 +37,17 @@
         <form class="composer" id="as-form" autocomplete="off"><label class="sr-only" for="as-in">Your question</label><textarea id="as-in" rows="1" maxlength="${max}" placeholder="Ask about a fruit…" enterkeyhint="send"></textarea><button class="btn" id="as-send" type="submit" aria-label="Send message">${u.icon("send")}<span class="hide-s">Send</span></button><div class="composer-foot"><span id="as-hint">Enter to send · Shift+Enter for a new line</span><span id="as-count">0/${max}</span></div></form></section></div>`;
       const $ = s => u.$(s, el), log = $("#as-log"), input = $("#as-in"), form = $("#as-form");
 
-      const connected = () => PA.api.configured();
+      const connected = () => PA.gemini && PA.gemini.configured();
       function banner() {
-        const b = $("#as-banner"); if (!connected()) { b.innerHTML = PA.fresh.notConnected(); $("#as-state").textContent = "Not connected"; return; }
-        const h = PA.api.health, ok = h && h.services.assistant.configured;
-        $("#as-state").className = "badge " + (PA.api.status === "ok" ? (ok ? "ok" : "warn") : PA.api.status === "down" ? "bad" : "plain");
-        $("#as-state").textContent = PA.api.status === "ok" ? (ok ? "Online" : "Key missing") : PA.api.status === "down" ? "Unreachable" : "Checking…";
-        b.innerHTML = PA.api.status === "down" ? `<div class="banner bad mb">${u.icon("alert")}<div><b>Backend unreachable</b>Couldn’t reach ${esc(cfg.apiBase())}. Check the URL in <a href="#settings">Settings</a>.</div></div>` : (PA.api.status === "ok" && !ok ? `<div class="banner warn mb">${u.icon("alert")}<div><b>Assistant not configured</b>The backend is running but has no Gemini API key yet. See <code>backend/README.md</code>.</div></div>` : "");
+        const b = $("#as-banner");
+        if (!connected()) {
+          b.innerHTML = `<div class="banner info mb">${u.icon("key")}<div><b>Connect your own Gemini key</b>Enter a personal Google AI Studio API key in <a href="#settings">Settings → AI Assistant</a>. It stays in this browser and chat requests go directly to Google.</div></div>`;
+          $("#as-state").className = "badge plain"; $("#as-state").textContent = "Key needed"; return;
+        }
+        b.innerHTML = `<div class="banner info mb"><div><b>Personal Gemini connection</b>Your key is stored in this browser. Your prompts are sent directly to Google Gemini; PRODUCE AI does not route chat through its backend.</div></div>`;
+        $("#as-state").className = "badge ok"; $("#as-state").textContent = "Ready";
       }
-      const offApi = (() => { const f = () => { if (u.$("#as-state", el)) banner(); }; document.addEventListener("pa:api", f); return () => document.removeEventListener("pa:api", f); })();
-      PA.api.checkHealth().then(banner); banner();
+      banner();
 
       function fruitChips() {
         $("#as-fruits").innerHTML = `<button class="chip" aria-pressed="${!fruit}" data-k="">General</button>` + F.fruits.map(f => `<button class="chip" aria-pressed="${fruit === f.key}" data-k="${f.key}"><img src="${esc(f.image)}" alt="" width="18" height="18" style="width:18px;height:18px">${esc(f.name)}</button>`).join("");
@@ -87,17 +87,17 @@
         text = String(text || "").trim();
         if (!text) { $("#as-hint").textContent = "Type a question first."; input.focus(); return; }
         if (sending) return;
-        if (!connected()) { u.toast("Connect the backend in Settings first"); return; }
+        if (!connected()) { u.toast("Add your Gemini API key in Settings first"); return; }
         sending = true; $("#as-send").disabled = true; input.value = ""; resize(); counter();
         msgs.push({ role: "user", content: text, ts: Date.now() }); persist(); renderLog(true);
         ctl = new AbortController();
         const hist = msgs.filter(m => !m.err).slice(-cfg.ASSISTANT.maxTurnsSent).map(m => ({ role: m.role, content: m.content }));
-        const body = { messages: hist, fruit: fruit || undefined, climate: PA.settings.get("climate") || undefined };
-        if (includeCtx && scan()) { const s = scan(); body.context = { fruitKey: s.fruitKey, classification: s.classification, assessment: s.assessment, answers: s.answers }; }
-        const r = await PA.api.post("/api/assistant", body, { timeoutMs: 70000, signal: ctl.signal });
+        let context;
+        if (includeCtx && scan()) { const s = scan(); context = { fruitKey: s.fruitKey, classification: s.classification, assessment: s.assessment, answers: s.answers }; }
+        const r = await PA.gemini.chat({ messages: hist, fruit, climate: PA.settings.get("climate"), context, signal: ctl.signal });
         sending = false; if (!u.$("#as-send", el)) return; $("#as-send").disabled = false;
-        if (r.aborted) return;
-        if (r.ok) msgs.push({ role: "assistant", content: r.data.reply, ts: Date.now(), model: r.data.model, truncated: r.data.truncated });
+        if (r.aborted) { msgs.push({ role: "assistant", err: true, content: ERR.ABORTED, ts: Date.now() }); }
+        else if (r.ok) msgs.push({ role: "assistant", content: r.reply, ts: Date.now(), model: r.model, truncated: r.truncated });
         else msgs.push({ role: "assistant", err: true, content: ERR[r.error.code] || r.error.message || "Something went wrong.", ts: Date.now() });
         persist(); renderLog(); $("#as-hint").textContent = "Enter to send · Shift+Enter for a new line"; input.focus();
       }
@@ -111,8 +111,8 @@
       $("#as-climate").addEventListener("change", e => PA.settings.set("climate", e.target.value));
 
       fruitChips(); ctxCard(); suggestions(); renderLog();
-      if (!connected()) { input.disabled = true; $("#as-send").disabled = true; input.placeholder = "Connect the backend in Settings to chat"; }
-      offApiFn = offApi;
+      if (!connected()) { input.disabled = true; $("#as-send").disabled = true; input.placeholder = "Add your Gemini key in Settings to chat"; }
+      else { input.disabled = false; $("#as-send").disabled = false; }
     }
   };
 })();

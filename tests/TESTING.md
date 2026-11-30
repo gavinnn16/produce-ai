@@ -1,6 +1,6 @@
 # PRODUCE AI 3.0 — Testing report
 
-Final run: **56 unit tests + 90 end-to-end tests — 146 passed, 0 failed** (e2e generated 2026-11-29; machine-readable results in `tests/e2e/results.json`).
+Final run: **56 unit tests + 90 end-to-end tests — 146 passed, 0 failed** (e2e generated 2026-11-29; machine-readable results in `e2e/results.json`).
 
 ```bash
 node --test "tests/unit/*.test.js"      # unit tests (seconds)
