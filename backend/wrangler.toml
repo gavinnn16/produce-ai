@@ -1,0 +1,32 @@
+name = "produce-ai-api"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+
+[vars]
+# Comma-separated list of browser origins allowed to call the API. Set this to your GitHub Pages origin
+# (origin only — no path), e.g. "https://your-username.github.io". Leave empty only while testing.
+ALLOWED_ORIGINS = "http://localhost:8080,http://127.0.0.1:8080"
+# Check https://ai.google.dev/gemini-api/docs/models for current model codes; names are retired regularly.
+GEMINI_MODEL = "gemini-3.8-flash"
+GEMINI_FALLBACK_MODEL = "gemini-flash-latest"
+# "low" keeps replies fast; set to "" to omit the thinking setting entirely.
+GEMINI_THINKING_LEVEL = "low"
+# Optional contact address sent to NCBI with PubMed requests (recommended by their usage policy).
+NCBI_EMAIL = ""
+# In-memory fallback limits per IP per minute (used only when the RATE_LIMITER binding below is unavailable).
+RATE_LIMIT_PER_MIN = "60"
+AI_RATE_LIMIT_PER_MIN = "10"
+
+# Cloudflare Rate Limiting binding (needs Wrangler >= 4.36). 60 units/min per key; AI calls cost 5 units => ~12 AI calls/min per IP.
+# Counters are per Cloudflare location. For stronger protection also add a WAF rate-limiting rule in the dashboard.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+  [ratelimits.simple]
+  limit = 60
+  period = 60
+
+# Secrets are NOT stored here. Set them with:
+#   npx wrangler secret put GEMINI_API_KEY
+#   npx wrangler secret put USDA_API_KEY      (free key from https://api.data.gov/signup/)
+#   npx wrangler secret put NCBI_API_KEY      (optional)

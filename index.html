@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PRODUCE AI — Identify • Learn • Grow</title>
+<meta name="description" content="PRODUCE AI identifies seven fruits with an image-classification model and provides nutrition, growing and food-handling information. Visual classifications are not food-safety guarantees.">
+<meta name="theme-color" content="#080c0a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="assets/logo/logo-mark.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/scanner.css">
+<link rel="stylesheet" href="css/assistant.css">
+<link rel="stylesheet" href="css/responsive.css">
+<script>try{var s=JSON.parse(localStorage.getItem("pa")||"{}"),t=s.theme||"dark";if(t==="system")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="boot" class="boot" role="status" aria-live="polite">
+  <img src="assets/logo/logo-mark.svg" alt="PRODUCE AI logo" width="84" height="84">
+  <b>PRODUCE AI</b><span>IDENTIFY • LEARN • GROW</span><i></i>
+</div>
+<noscript><div style="padding:24px;font:16px system-ui;color:#e8f1ec;background:#080c0a">PRODUCE AI needs JavaScript to run.</div></noscript>
+
+<div class="shell">
+  <aside class="sidebar" aria-label="Primary">
+    <a class="brand" href="#dashboard"><img src="assets/logo/logo-mark.svg" alt="" width="32" height="32"><span><b>PRODUCE AI</b><small>IDENTIFY • LEARN • GROW</small></span></a>
+    <nav id="nav-desktop" aria-label="Main navigation"></nav>
+    <div class="foot">
+      <div id="st-model"></div><div id="st-api"></div>
+      <button class="btn ghost sm hide" id="install" type="button">Install app</button>
+      <span class="faint xs">v3.0.0 · visual classifications are not food-safety checks</span>
+    </div>
+  </aside>
+  <header class="topbar">
+    <a class="brand" href="#dashboard" aria-label="PRODUCE AI home"><img src="assets/logo/logo-mark.svg" alt="" width="32" height="32"><span><b>PRODUCE AI</b></span></a>
+    <span class="page-title" id="page-title"></span>
+  </header>
+  <main id="main" tabindex="-1"><div id="view" aria-live="polite"></div></main>
+  <nav class="bottomnav" id="nav-mobile" aria-label="Main navigation"></nav>
+</div>
+<div class="sheet" id="sheet" aria-hidden="true"><div class="scrim" data-close></div><div class="panel-sheet" role="dialog" aria-label="More pages"><h2>More</h2><div id="sheet-links"></div></div></div>
+<div id="modal-root"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/config.js" defer></script>
+<script src="js/utils.js" defer></script>
+<script src="data/fruits.js" defer></script>
+<script src="data/nutrition-fallback.js" defer></script>
+<script src="js/predictions.js" defer></script>
+<script src="js/assessment.js" defer></script>
+<script src="js/charts.js" defer></script>
+<script src="js/model.js" defer></script>
+<script src="js/history.js" defer></script>
+<script src="js/live-data.js" defer></script>
+<script src="js/nutrition.js" defer></script>
+<script src="js/results.js" defer></script>
+<script src="js/scanner.js" defer></script>
+<script src="js/assistant.js" defer></script>
+<script src="js/encyclopedia.js" defer></script>
+<script src="js/food-safety.js" defer></script>
+<script src="js/dashboard.js" defer></script>
+<script src="js/settings.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>

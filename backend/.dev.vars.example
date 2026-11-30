@@ -1,0 +1,4 @@
+# Copy to .dev.vars for `wrangler dev`. NEVER commit .dev.vars.
+GEMINI_API_KEY=your-gemini-key
+USDA_API_KEY=your-api-data-gov-key
+NCBI_API_KEY=

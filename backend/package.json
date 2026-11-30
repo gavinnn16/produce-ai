@@ -1,0 +1,14 @@
+{
+  "name": "produce-ai-backend",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker backend for PRODUCE AI (assistant, live nutrition, recalls and research).",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test ../tests/unit/*.test.js",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "devDependencies": { "wrangler": "^4.36.0" }
+}

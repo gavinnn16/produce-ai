@@ -1,0 +1,14 @@
+import { createRequire } from "node:module"; import fs from "node:fs";
+const require = createRequire(import.meta.url), sharp = (() => { try { return require("sharp"); } catch (e) { return require("/opt/npm-tools/node_modules/sharp"); } })();
+const out = new URL("../fixtures/", import.meta.url).pathname;
+const svg = n => fs.readFileSync(new URL(`../../assets/fruits/${n}.svg`, import.meta.url));
+const base = async n => sharp(svg(n), { density: 300 }).resize(600, 600, { fit: "contain", background: "#eeeeee" }).flatten({ background: "#eeeeee" });
+await (await base("apple")).jpeg().toFile(out + "apple.jpg"); await (await base("apple")).png().toFile(out + "apple.png"); await (await base("banana")).webp().toFile(out + "banana.webp");
+await (await base("strawberry")).jpeg().toFile(out + "strawberry.jpeg");
+await sharp({ create: { width: 32, height: 32, channels: 3, background: "#888" } }).png().toFile(out + "tiny.png");
+await sharp(svg("guava"), { density: 300 }).resize(400, 400).gif().toFile(out + "guava.gif");
+fs.writeFileSync(out + "fake.jpg", "This is not an image, just text pretending to be one.");
+fs.writeFileSync(out + "empty.jpg", "");
+fs.writeFileSync(out + "photo.heic", Buffer.from("00000018667479706865696300000000", "hex"));
+fs.writeFileSync(out + "big.jpg", Buffer.concat([Buffer.from("ffd8ffe0", "hex"), Buffer.alloc(16 * 1024 * 1024 + 10)]));
+console.log(fs.readdirSync(out).join(", "));

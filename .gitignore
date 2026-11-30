@@ -1,0 +1,7 @@
+node_modules/
+.dev.vars
+.wrangler/
+*.log
+tests/e2e/results.json
+.DS_Store
+tests/fixtures/big.jpg

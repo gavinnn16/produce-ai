@@ -1,0 +1,20 @@
+/* PRODUCE AI 3.0 — responsive refinements (no horizontal overflow at any width) */
+html,body{max-width:100%}
+.panel,.stat,.fruit-tile,.verdict,.specimen,.bubble{overflow-wrap:anywhere}
+@media(max-width:699px){
+  .panel{padding:14px}
+  .page-head h1{font-size:28px}
+  .fruit-hero img{width:80px;height:80px}
+  .kv{grid-template-columns:1fr;gap:2px}.kv dd{margin-bottom:8px}
+  .bar{grid-template-columns:minmax(70px,34%) 1fr 46px;gap:8px}
+  .modal{padding:16px}
+  .tabs button{padding:10px 11px}
+  .row.stack-m{flex-direction:column;align-items:stretch}.row.stack-m>*{width:100%}
+}
+@media(max-width:420px){
+  .g4{grid-template-columns:1fr 1fr}
+  .stat b{font-size:21px}
+  .btn{padding:9px 12px}
+}
+@media(hover:none){.fruit-tile:hover{border-color:var(--line);background:var(--panel)}}
+@media(max-width:420px){.hide-s{display:none}}
