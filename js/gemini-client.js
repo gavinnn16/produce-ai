@@ -34,7 +34,7 @@
   // saved by older versions of the app and skips models without generateContent.
   async function resolveModel(key) {
     try {
-      const response = await fetch(API_ROOT, {
+      const response = await fetch(API_ROOT.slice(0, -1), {
         method: "GET",
         headers: { "x-goog-api-key": key },
         cache: "no-store"
