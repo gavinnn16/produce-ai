@@ -11,7 +11,7 @@
   const PA = (window.PA = window.PA || {});
   const KEY_SLOT = "pa_gemini_key";
   const MODEL_SLOT = "pa_gemini_model";
-  const DEFAULT_MODEL = "gemini-2.5-flash";
+  const DEFAULT_MODEL = "gemini-3.8-flash";
   const API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models/";
 
   const getKey = () => {
@@ -24,7 +24,8 @@
 
   const getModel = () => {
     try {
-      return (localStorage.getItem(MODEL_SLOT) || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
+      const saved = (localStorage.getItem(MODEL_SLOT) || "").trim();
+      return /^gemini-(?:3\.[5-9]|[4-9]\.)[0-9]*-flash(?:-|$)/i.test(saved) ? saved : DEFAULT_MODEL;
     } catch (_) {
       return DEFAULT_MODEL;
     }
@@ -39,7 +40,7 @@
         headers: { "x-goog-api-key": key },
         cache: "no-store"
       });
-      if (!response.ok) return getModel();
+      if (!response.ok) return DEFAULT_MODEL;
 
       const data = await response.json();
       const available = (data.models || [])
@@ -54,10 +55,8 @@
 
       if (!available.length) return getModel();
 
-      const saved = getModel();
-      if (available.includes(saved)) return saved;
-
-      // Prefer the newest stable Flash model returned for this key.
+      // Always choose the newest stable Flash model returned for this key.
+      // Do not reuse a saved 2.5 model: Google restricts generation access for many new users.
       const score = name => parseFloat(name.match(/gemini-([0-9.]+)-flash/i)?.[1] || "0");
       available.sort((a, b) => score(b) - score(a));
       const selected = available[0];
@@ -65,7 +64,7 @@
       return selected;
     } catch (_) {
       // If model discovery is temporarily unavailable, retain the saved/default choice.
-      return getModel();
+      return DEFAULT_MODEL;
     }
   }
 
