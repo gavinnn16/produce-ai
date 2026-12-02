@@ -11,7 +11,8 @@
   const PA = (window.PA = window.PA || {});
   const KEY_SLOT = "pa_gemini_key";
   const MODEL_SLOT = "pa_gemini_model";
-  const DEFAULT_MODEL = "gemini-3.8-flash";
+  // Google explicitly recommends this model for new API users replacing Gemini 2.5 Flash.
+  const DEFAULT_MODEL = "gemini-3.5-flash-lite";
   const API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models/";
 
   const getKey = () => {
@@ -22,50 +23,13 @@
     }
   };
 
-  const getModel = () => {
-    try {
-      const saved = (localStorage.getItem(MODEL_SLOT) || "").trim();
-      return /^gemini-(?:3\.[5-9]|[4-9]\.)[0-9]*-flash(?:-|$)/i.test(saved) ? saved : DEFAULT_MODEL;
-    } catch (_) {
-      return DEFAULT_MODEL;
-    }
-  };
+  const getModel = () => DEFAULT_MODEL;
 
-  // Ask Google which models this exact API key can use. This avoids stale model IDs
-  // saved by older versions of the app and skips models without generateContent.
+  // Use Google's explicitly recommended model for new API users.
+  // Never discover or reuse legacy models from the account's model list.
   async function resolveModel(key) {
-    try {
-      const response = await fetch(API_ROOT.slice(0, -1), {
-        method: "GET",
-        headers: { "x-goog-api-key": key },
-        cache: "no-store"
-      });
-      if (!response.ok) return DEFAULT_MODEL;
-
-      const data = await response.json();
-      const available = (data.models || [])
-        .filter(m =>
-          Array.isArray(m.supportedGenerationMethods) &&
-          m.supportedGenerationMethods.includes("generateContent") &&
-          String(m.name || "").startsWith("models/gemini-") &&
-          /flash/i.test(m.name || "") &&
-          !/(embedding|image|audio|tts|preview|experimental|exp)/i.test(m.name || "")
-        )
-        .map(m => String(m.name).slice("models/".length));
-
-      if (!available.length) return DEFAULT_MODEL;
-
-      // Always choose the newest stable Flash model returned for this key.
-      // Do not reuse a saved 2.5 model: Google restricts generation access for many new users.
-      const score = name => parseFloat(name.match(/gemini-([0-9.]+)-flash/i)?.[1] || "0");
-      available.sort((a, b) => score(b) - score(a));
-      const selected = available[0];
-      try { localStorage.setItem(MODEL_SLOT, selected); } catch (_) {}
-      return selected;
-    } catch (_) {
-      // If model discovery is temporarily unavailable, retain the saved/default choice.
-      return DEFAULT_MODEL;
-    }
+    try { localStorage.setItem(MODEL_SLOT, DEFAULT_MODEL); } catch (_) {}
+    return DEFAULT_MODEL;
   }
 
   function fruitNotes(fruit) {
