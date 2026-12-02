@@ -1,20 +1,20 @@
 /* PRODUCE AI 3.0 — tokens, base, layout. Dark by default; light and system themes supported. */
 :root{
-  --bg:#080c0a; --bg-2:#0c120f; --panel:#101712; --panel-2:#15201a; --line:#1e2c25; --line-2:#2a3d33;
-  --forest:#12331f; --forest-2:#1b4a2e; --emerald:#3ddc84; --emerald-2:#2db96e; --on-emerald:#04210f;
-  --text:#e8f1ec; --muted:#8c9d94; --faint:#5e6e65;
-  --amber:#e3a83c; --amber-bg:#e3a83c18; --red:#ec6a58; --red-bg:#ec6a5818; --green-bg:#3ddc841a; --blue:#6fb3e0;
+  --bg:#111713; --bg-2:#171f19; --panel:#1d271f; --panel-2:#263329; --line:#354438; --line-2:#485a49;
+  --forest:#2b4630; --forest-2:#3a5b3e; --emerald:#b4cf79; --emerald-2:#c4dc8c; --on-emerald:#1c2818;
+  --text:#f0f0e5; --muted:#b0b9a8; --faint:#879181;
+  --amber:#edb85e; --amber-bg:#edb85e20; --red:#e47e68; --red-bg:#e47e681a; --green-bg:#b4cf7920; --blue:#86b7bd;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,Charter,"Book Antiqua",Georgia,serif;
-  --r:8px; --r-lg:12px; --side:248px; --top:56px; --bottom:60px;
+  --r:6px; --r-lg:8px; --side:248px; --top:56px; --bottom:60px;
   --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
   color-scheme:dark;
 }
 :root[data-theme="light"]{
-  --bg:#f3f6f4; --bg-2:#e9efec; --panel:#ffffff; --panel-2:#f1f5f3; --line:#d8e2dc; --line-2:#bccbc2;
-  --forest:#d7eadf; --forest-2:#c3e2d0; --emerald:#13894a; --emerald-2:#0f6f3c; --on-emerald:#ffffff;
-  --text:#14201a; --muted:#53655b; --faint:#7d8d84;
-  --amber:#8f5d00; --amber-bg:#f0b3201f; --red:#b42e1f; --red-bg:#b42e1f14; --green-bg:#13894a14; --blue:#1d6ea3; color-scheme:light;
+  --bg:#f4f1e8; --bg-2:#eae6d9; --panel:#fffdf7; --panel-2:#f2eee3; --line:#ded8c8; --line-2:#c9c1ae;
+  --forest:#dce6d1; --forest-2:#c9d9b8; --emerald:#476b3b; --emerald-2:#36572e; --on-emerald:#fffdf7;
+  --text:#20271e; --muted:#626b5c; --faint:#858b7c;
+  --amber:#a96b20; --amber-bg:#edb85e26; --red:#ad4e3d; --red-bg:#ad4e3d18; --green-bg:#476b3b18; --blue:#4b7c83; color-scheme:light;
 }
 *{box-sizing:border-box;margin:0}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--top) + var(--safe-t) + 8px)}
@@ -39,7 +39,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* ---------- shell ---------- */
 .shell{min-height:100dvh}
 .sidebar{display:none}
-.topbar{position:fixed;inset:0 0 auto 0;z-index:30;height:calc(var(--top) + var(--safe-t));padding:var(--safe-t) 14px 0;display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.topbar{position:fixed;inset:0 0 auto 0;z-index:30;height:calc(var(--top) + var(--safe-t));padding:var(--safe-t) 14px 0;display:flex;align-items:center;gap:10px;background:var(--bg);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text)}
 .brand img{width:32px;height:32px;border-radius:8px}
 .brand b{font-size:14px;letter-spacing:.14em;font-weight:700}
@@ -47,7 +47,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .topbar .page-title{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 main{padding:calc(var(--top) + var(--safe-t) + 18px) 16px calc(var(--bottom) + var(--safe-b) + 28px);outline:0}
 #view{max-width:1180px;margin:0 auto}
-.bottomnav{position:fixed;inset:auto 0 0 0;z-index:30;height:calc(var(--bottom) + var(--safe-b));padding-bottom:var(--safe-b);display:flex;background:color-mix(in srgb,var(--panel) 96%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.bottomnav{position:fixed;inset:auto 0 0 0;z-index:30;height:calc(var(--bottom) + var(--safe-b));padding-bottom:var(--safe-b);display:flex;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
 .bottomnav a,.bottomnav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:var(--muted);text-decoration:none;font-size:11px;cursor:pointer;padding:6px 2px}
 .bottomnav svg{width:22px;height:22px}
 .bottomnav .on{color:var(--emerald)}
