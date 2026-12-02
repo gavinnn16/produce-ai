@@ -1,7 +1,7 @@
 /* PRODUCE AI 3.0 — shared components */
 .page-head{margin-bottom:22px;display:grid;gap:8px}
 .page-head p{color:var(--muted);max-width:68ch}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0}
 .panel.flat{background:transparent}
 .panel > h2,.panel > h3:first-child{margin-bottom:10px}
 .panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
@@ -35,7 +35,7 @@ label.field{display:grid;gap:5px;font-size:13px;color:var(--muted)}
 .check{display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer}
 .check input{margin-top:3px;width:18px;height:18px;accent-color:var(--emerald);flex:none}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 12px;border:1px solid var(--line-2);border-radius:99px;background:none;color:var(--muted);font-size:13px;cursor:pointer}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 12px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--panel);color:var(--muted);font-size:13px;cursor:pointer}
 .chip:hover{color:var(--text);border-color:var(--muted)}
 .chip[aria-pressed=true],.chip.on{background:var(--forest);border-color:var(--emerald);color:var(--text)}
 .seg{display:inline-flex;border:1px solid var(--line-2);border-radius:var(--r);overflow:hidden;flex-wrap:wrap}
@@ -48,7 +48,7 @@ label.field{display:grid;gap:5px;font-size:13px;color:var(--muted)}
 .tabs button:hover{color:var(--text)}
 .tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--emerald)}
 
-.badge{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;min-height:24px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid var(--line-2);color:var(--muted);white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;min-height:24px;border-radius:4px;font-size:12px;font-weight:600;border:1px solid var(--line-2);color:var(--muted);white-space:nowrap}
 .badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 .badge.ok{color:var(--emerald);border-color:color-mix(in srgb,var(--emerald) 50%,transparent);background:var(--green-bg)}
 .badge.warn{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 50%,transparent);background:var(--amber-bg)}
@@ -65,8 +65,8 @@ label.field{display:grid;gap:5px;font-size:13px;color:var(--muted)}
 .banner b{display:block;margin-bottom:2px}
 .empty{text-align:center;padding:36px 16px;color:var(--muted);border:1px dashed var(--line-2);border-radius:var(--r-lg)}
 .empty b{display:block;color:var(--text);margin-bottom:4px;font-size:15px}
-.skel{border-radius:6px;background:linear-gradient(90deg,var(--panel-2),var(--line),var(--panel-2));background-size:200% 100%;animation:skel 1.4s linear infinite;min-height:14px}
-@keyframes skel{to{background-position:-200% 0}}
+.skel{border-radius:6px;background:var(--panel-2);min-height:14px}
+
 .spinner{width:16px;height:16px;border:2px solid var(--line-2);border-top-color:var(--emerald);border-radius:50%;animation:spin .8s linear infinite;display:inline-block;vertical-align:-3px}
 @keyframes spin{to{transform:rotate(360deg)}}
 
