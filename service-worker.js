@@ -4,7 +4,7 @@
  *    so live data is never served from this cache and is never presented as current when it is not.
  *  - Retires the older "produce-ai-v2" cache. Only caches whose names start with "produce-ai" are ever deleted
  *    (GitHub Pages shares one origin across a user's project sites). */
-const CACHE = "produce-ai-v3.0.3";
+const CACHE = "produce-ai-v3.0.4";
 const SHELL = [
   "./",
   "./assets/fruits/apple.svg",
