@@ -50,7 +50,7 @@
           /flash/i.test(m.name || "") &&
           !/(embedding|image|audio|tts)/i.test(m.name || "")
         )
-          String(m.name || "").startsWith("models/gemini-") &&
+        .map(m => String(m.name).slice("models/".length));
 
       if (!available.length) return getModel();
 
@@ -58,10 +58,7 @@
       if (available.includes(saved)) return saved;
 
       // Prefer the newest stable Flash model returned for this key.
-      const score = name => {
-        const match = name.match(/gemini-([0-9.]+)-flash/i);
-        return match ? Number(match[1]) : 0;
-      };
+      const score = name => parseFloat(name.match(/gemini-([0-9.]+)-flash/i)?.[1] || "0");
       available.sort((a, b) => score(b) - score(a));
       const selected = available[0];
       try { localStorage.setItem(MODEL_SLOT, selected); } catch (_) {}
