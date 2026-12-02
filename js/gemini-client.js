@@ -46,11 +46,11 @@
         .filter(m =>
           Array.isArray(m.supportedGenerationMethods) &&
           m.supportedGenerationMethods.includes("generateContent") &&
-          /^models\\/gemini-/i.test(m.name || "") &&
+          String(m.name || "").startsWith("models/gemini-") &&
           /flash/i.test(m.name || "") &&
           !/(embedding|image|audio|tts)/i.test(m.name || "")
         )
-        .map(m => String(m.name).replace(/^models\\//, ""));
+          String(m.name || "").startsWith("models/gemini-") &&
 
       if (!available.length) return getModel();
 
@@ -59,7 +59,7 @@
 
       // Prefer the newest stable Flash model returned for this key.
       const score = name => {
-        const match = name.match(/gemini-(\\d+(?:\\.\\d+)?)-flash/i);
+        const match = name.match(/gemini-([0-9.]+)-flash/i);
         return match ? Number(match[1]) : 0;
       };
       available.sort((a, b) => score(b) - score(a));
