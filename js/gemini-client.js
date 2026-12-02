@@ -49,11 +49,11 @@
           m.supportedGenerationMethods.includes("generateContent") &&
           String(m.name || "").startsWith("models/gemini-") &&
           /flash/i.test(m.name || "") &&
-          !/(embedding|image|audio|tts)/i.test(m.name || "")
+          !/(embedding|image|audio|tts|preview|experimental|exp)/i.test(m.name || "")
         )
         .map(m => String(m.name).slice("models/".length));
 
-      if (!available.length) return getModel();
+      if (!available.length) return DEFAULT_MODEL;
 
       // Always choose the newest stable Flash model returned for this key.
       // Do not reuse a saved 2.5 model: Google restricts generation access for many new users.
