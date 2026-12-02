@@ -30,6 +30,48 @@
     }
   };
 
+  // Ask Google which models this exact API key can use. This avoids stale model IDs
+  // saved by older versions of the app and skips models without generateContent.
+  async function resolveModel(key) {
+    try {
+      const response = await fetch(API_ROOT, {
+        method: "GET",
+        headers: { "x-goog-api-key": key },
+        cache: "no-store"
+      });
+      if (!response.ok) return getModel();
+
+      const data = await response.json();
+      const available = (data.models || [])
+        .filter(m =>
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes("generateContent") &&
+          /^models\\/gemini-/i.test(m.name || "") &&
+          /flash/i.test(m.name || "") &&
+          !/(embedding|image|audio|tts)/i.test(m.name || "")
+        )
+        .map(m => String(m.name).replace(/^models\\//, ""));
+
+      if (!available.length) return getModel();
+
+      const saved = getModel();
+      if (available.includes(saved)) return saved;
+
+      // Prefer the newest stable Flash model returned for this key.
+      const score = name => {
+        const match = name.match(/gemini-(\\d+(?:\\.\\d+)?)-flash/i);
+        return match ? Number(match[1]) : 0;
+      };
+      available.sort((a, b) => score(b) - score(a));
+      const selected = available[0];
+      try { localStorage.setItem(MODEL_SLOT, selected); } catch (_) {}
+      return selected;
+    } catch (_) {
+      // If model discovery is temporarily unavailable, retain the saved/default choice.
+      return getModel();
+    }
+  }
+
   function fruitNotes(fruit) {
     if (!fruit) return "No single fruit is selected. Use the app's general fruit guidance.";
 
@@ -118,7 +160,7 @@ ${fruitNotes(fruit)}`;
       };
     }
 
-    const model = getModel();
+    const model = await resolveModel(key);
 
     const contents = (messages || []).slice(-12).map(m => ({
       role: m.role === "assistant" ? "model" : "user",
@@ -267,19 +309,14 @@ ${fruitNotes(fruit)}`;
 
           if (status === 400) {
             code = "INVALID_REQUEST";
-            message = "Gemini rejected the request. Check the model name and request format.";
           } else if (status === 401 || status === 403) {
             code = "AUTH_ERROR";
-            message = "Google rejected the API key or access permissions. Check your Google AI Studio settings.";
           } else if (status === 404) {
             code = "MODEL_NOT_FOUND";
-            message = "The selected Gemini model was not found or is unavailable to this API key.";
           } else if (status === 429) {
             code = "RATE_LIMITED";
-            message = "Gemini's rate limit or quota was reached. Check your Google AI Studio usage.";
           } else if (retryable) {
             code = "SERVICE_UNAVAILABLE";
-            message = "Google Gemini is still unavailable after several attempts. Please try again later.";
           }
 
           return {
