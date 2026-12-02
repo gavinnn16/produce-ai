@@ -4,7 +4,7 @@
  *    so live data is never served from this cache and is never presented as current when it is not.
  *  - Retires the older "produce-ai-v2" cache. Only caches whose names start with "produce-ai" are ever deleted
  *    (GitHub Pages shares one origin across a user's project sites). */
-const CACHE = "produce-ai-v3.0.2";
+const CACHE = "produce-ai-v3.0.3";
 const SHELL = [
   "./",
   "./assets/fruits/apple.svg",
@@ -64,8 +64,8 @@ self.addEventListener("fetch", e => {
     e.respondWith(fetch(r).then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put("./index.html", copy)); return res; }).catch(() => caches.match("./index.html")));
     return;
   }
-  e.respondWith(caches.match(r).then(hit => {   // stale-while-revalidate for static files
-    const net = fetch(r).then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); } return res; }).catch(() => hit);
+  e.respondWith(caches.open(CACHE).then(cache => cache.match(r).then(hit => {
+    const net = fetch(r).then(res => { if (res.ok) { const copy = res.clone(); cache.put(r, copy); } return res; }).catch(() => hit);
     return hit || net;
-  }));
+  })));
 });
